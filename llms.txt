@@ -1,0 +1,21 @@
+# @wthek/connect-interceptor
+
+> ConnectRPC & gRPC error interceptor and status mapper for `http-error-kit`.
+
+## Overview
+`@wthek/connect-interceptor` converts `KitHttpError` and `KitGeneralError` instances into ConnectRPC/gRPC-compatible `ConnectError` codes and provides bidirectional status mapping.
+
+## Installation
+```bash
+npm install @wthek/connect-interceptor
+```
+
+## Quick Start
+```typescript
+import { KitConnectInterceptor } from "@wthek/connect-interceptor";
+
+const interceptors = [
+  KitConnectInterceptor({ log: true, handleUnknownErrors: true }),
+];
+```
+
