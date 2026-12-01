@@ -13,6 +13,8 @@ _Built for applications powered by [http-error-kit][http-error-kit], this interc
 [![Dependencies](https://img.shields.io/badge/dependencies-2-brightgreen.svg)](https://www.npmjs.com/package/@wthek/connect-interceptor)
 [![GitHub license](https://img.shields.io/github/license/Skillnter/wthek-connect-interceptor?color=brightgreen)](LICENSE)<!-- Package, Size & License --><!-- CI, Quality & Security -->
 ![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/Skillnter/wthek-connect-interceptor/main.yml)
+[![Codacy Badge](https://app.codacy.com/project/badge/Coverage/e62afad0b8c5436a898fcbe6fbc57467)](https://app.codacy.com/gh/Skillnter/wthek-connect-interceptor/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_coverage)
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/e62afad0b8c5436a898fcbe6fbc57467)](https://app.codacy.com/gh/Skillnter/wthek-connect-interceptor/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 [![Socket Badge](https://socket.dev/api/badge/npm/package/@wthek/connect-interceptor/)](https://socket.dev/npm/package/@wthek/connect-interceptor/overview/)
 [![Known Vulnerabilities](https://snyk.io/test/npm/@wthek/connect-interceptor/badge.svg)](https://snyk.io/test/npm/@wthek/connect-interceptor)
 [![GitHub Issues](https://img.shields.io/github/issues/Skillnter/wthek-connect-interceptor)](https://github.com/Skillnter/wthek-connect-interceptor/issues)<!-- CI, Quality & Security -->
