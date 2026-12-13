@@ -1,36 +1,50 @@
+import type { Interceptor } from "@connectrpc/connect";
 import type { IKitConnectInterceptorOptions } from "../interfaces";
-import { logConnectError, toKitConnectError } from "../utils";
+import {
+  convertStreamErrors,
+  logConnectError,
+  toKitConnectError,
+} from "../utils";
 
 /**
- * ConnectRPC server interceptor that catches `KitHttpError` / `KitGeneralError`
- * instances and maps them to `KitConnectError` with the appropriate `ConnectCode`.
+ * ConnectRPC interceptor that turns `http-error-kit` errors into `ConnectError`s, so the
+ * client receives the right code, message and metadata instead of `Internal`.
+ *
+ * Errors thrown while a server stream is being sent are converted too.
+ * A `ConnectError` you throw yourself is passed on unchanged.
  *
  * @param {IKitConnectInterceptorOptions} [options] Optional interceptor configuration.
- * @returns {Function} ConnectRPC-compatible unary/stream interceptor.
+ * @returns {Interceptor} Interceptor for `ConnectRouter` options or a transport.
  *
  * @example
  * ```typescript
+ * import { connectNodeAdapter } from "@connectrpc/connect-node";
  * import { KitConnectInterceptor } from "@wthek/connect-interceptor";
  *
- * const interceptors = [
- *   KitConnectInterceptor({ log: true, handleUnknownErrors: true }),
- * ];
+ * const handler = connectNodeAdapter({
+ *   routes,
+ *   interceptors: [KitConnectInterceptor({ log: true })],
+ * });
  * ```
  */
 export function KitConnectInterceptor(
   options?: IKitConnectInterceptorOptions,
-): <TReq, TRes>(
-  // eslint-disable-next-line no-unused-vars
-  next: (req: TReq) => Promise<TRes>,
-) => (req: TReq) => Promise<TRes> {
+): Interceptor {
   const { log = false, handleUnknownErrors = false } = options ?? {};
+  const convert = (error: unknown): unknown => {
+    logConnectError(error, log);
+    return toKitConnectError(error, handleUnknownErrors);
+  };
 
   return (next) => async (req) => {
     try {
-      return await next(req);
+      const res = await next(req);
+      if (res.stream) {
+        return { ...res, message: convertStreamErrors(res.message, convert) };
+      }
+      return res;
     } catch (error) {
-      logConnectError(error, log);
-      throw toKitConnectError(error, handleUnknownErrors);
+      throw convert(error);
     }
   };
 }

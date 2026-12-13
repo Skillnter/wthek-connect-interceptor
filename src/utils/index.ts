@@ -3,9 +3,9 @@ export {
   connectCodeToHttpStatus,
 } from "./connect-code-mapper.util";
 export {
-  resolveConnectMessage,
-  isKnownConnectCode,
+  statusPhrase,
   logConnectError,
-  extractKitErrorMeta,
   toKitConnectError,
+  parseConnectError,
+  convertStreamErrors,
 } from "./connect-error-helpers.util";

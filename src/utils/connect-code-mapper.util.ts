@@ -6,11 +6,14 @@ import {
   HTTP_TO_CONNECT_CODE,
 } from "../constants";
 
+const has = (record: object, key: PropertyKey): boolean =>
+  Object.prototype.hasOwnProperty.call(record, key);
+
 /**
  * Maps an HTTP status code to a ConnectRPC / gRPC `ConnectCode`.
  *
  * @param {number} statusCode HTTP status code (e.g., `404`).
- * @returns {ConnectCode} Matching `ConnectCode` (defaults to `InvalidArgument` for 4xx or `Internal` for 5xx).
+ * @returns {ConnectCode} Matching `ConnectCode` (defaults to `InvalidArgument` for 4xx or `Internal` otherwise).
  *
  * @example
  * ```typescript
@@ -20,7 +23,7 @@ import {
  * ```
  */
 export function httpStatusToConnectCode(statusCode: number): ConnectCode {
-  if (HTTP_TO_CONNECT_CODE[statusCode] !== undefined) {
+  if (has(HTTP_TO_CONNECT_CODE, statusCode)) {
     return HTTP_TO_CONNECT_CODE[statusCode];
   }
   if (statusCode >= 400 && statusCode < 500) {
@@ -30,9 +33,25 @@ export function httpStatusToConnectCode(statusCode: number): ConnectCode {
 }
 
 /**
+ * Resolves a numeric code or a Connect code name (`"not_found"`, any case) to a `ConnectCode`.
+ *
+ * @param {number | string} code Candidate code.
+ * @returns {ConnectCode | undefined} The code, or `undefined` if it is not a Connect error code.
+ */
+export function toConnectCode(code: number | string): ConnectCode | undefined {
+  if (typeof code === "number") {
+    return has(CONNECT_CODE_TO_HTTP, code) ? (code as ConnectCode) : undefined;
+  }
+  const name = code.toLowerCase();
+  return has(CONNECT_NAME_TO_CODE, name)
+    ? CONNECT_NAME_TO_CODE[name]
+    : undefined;
+}
+
+/**
  * Maps a numeric or string ConnectRPC / gRPC code to an HTTP status code.
  *
- * @param {number | string} code Numeric `ConnectCode` or lowercase Connect code name (e.g., `"not_found"`).
+ * @param {number | string} code Numeric `ConnectCode` or Connect code name (e.g., `"not_found"`).
  * @returns {number} Corresponding HTTP status code (defaults to `500` if unrecognized).
  *
  * @example
@@ -44,13 +63,8 @@ export function httpStatusToConnectCode(statusCode: number): ConnectCode {
  * ```
  */
 export function connectCodeToHttpStatus(code: number | string): number {
-  const numeric =
-    typeof code === "string"
-      ? CONNECT_NAME_TO_CODE[code.toLowerCase()]
-      : code;
-  if (numeric !== undefined && CONNECT_CODE_TO_HTTP[numeric] !== undefined) {
-    return CONNECT_CODE_TO_HTTP[numeric];
-  }
-  return INTERNAL_SERVER_ERROR;
+  const numeric = toConnectCode(code);
+  return numeric === undefined
+    ? INTERNAL_SERVER_ERROR
+    : CONNECT_CODE_TO_HTTP[numeric];
 }
-
