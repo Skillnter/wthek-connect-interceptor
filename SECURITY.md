@@ -9,7 +9,7 @@ Security fixes are released for the latest major version only.
 | 2.x     | :white_check_mark: |
 | < 2.0   | :x:                |
 
-Versions below 2.0 no longer receive updates, security fixes included. To upgrade, see the 2.0.0 release notes; the `references/upgrading.md` guide in [`@wthek/error-handling`](https://www.npmjs.com/package/@wthek/error-handling) covers every package.
+Versions below 2.0 no longer receive updates, security fixes included. To upgrade, see the breaking changes in this package's [2.0.0 release notes](../../releases).
 
 ## Reporting a Vulnerability
 
