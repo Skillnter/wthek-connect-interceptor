@@ -92,42 +92,38 @@ export function toKitConnectError(
   );
 }
 
+/** A Connect or gRPC error's code and message. */
+type ParsedConnectError = { code: ConnectCode; message: string } | null;
+
 /**
- * Reads the code and message of a Connect or gRPC error, or returns `null`.
+ * Reads a `@grpc/grpc-js` `ServiceError`: an `Error` with a numeric `code`, a
+ * string `details` and an object `metadata`.
  *
- * Recognised: a `ConnectError` (from either build of `@connectrpc/connect`), a
- * `@grpc/grpc-js` `ServiceError` (numeric `code`, `details`, `metadata`), and the Connect
- * protocol's JSON error body (`{ code: "not_found", message?: string }`).
- *
- * @param {unknown} error Candidate error.
- * @returns {{ code: ConnectCode; message: string } | null} Parsed error, or `null`.
+ * @param {Record<string, unknown>} error Candidate error.
+ * @returns {ParsedConnectError} Parsed error, or `null`.
  */
-export function parseConnectError(
-  error: unknown,
-): { code: ConnectCode; message: string } | null {
-  if (error instanceof ConnectError) {
-    const code = toConnectCode(error.code);
-    return code === undefined ? null : { code, message: error.rawMessage };
+function parseServiceError(error: Record<string, unknown>): ParsedConnectError {
+  const { code, details, metadata } = error;
+  if (
+    typeof code !== "number" ||
+    typeof details !== "string" ||
+    !isRecord(metadata)
+  ) {
+    return null;
   }
-  if (!isRecord(error)) return null;
+  const known = toConnectCode(code);
+  return known === undefined ? null : { code: known, message: details };
+}
 
-  if (error instanceof Error) {
-    const { code, details, metadata } = error as unknown as Record<
-      string,
-      unknown
-    >;
-    if (
-      typeof code !== "number" ||
-      typeof details !== "string" ||
-      !isRecord(metadata)
-    ) {
-      return null;
-    }
-    const known = toConnectCode(code);
-    return known === undefined ? null : { code: known, message: details };
-  }
-
-  const { code, message } = error;
+/**
+ * Reads the Connect protocol's JSON error body
+ * (`{ code: "not_found", message?: string }`).
+ *
+ * @param {Record<string, unknown>} body Candidate body.
+ * @returns {ParsedConnectError} Parsed error, or `null`.
+ */
+function parseErrorBody(body: Record<string, unknown>): ParsedConnectError {
+  const { code, message } = body;
   if (
     typeof code !== "string" ||
     !Object.prototype.hasOwnProperty.call(CONNECT_NAME_TO_CODE, code) ||
@@ -139,6 +135,27 @@ export function parseConnectError(
     code: CONNECT_NAME_TO_CODE[code],
     message: (message as string | undefined) ?? "",
   };
+}
+
+/**
+ * Reads the code and message of a Connect or gRPC error, or returns `null`.
+ *
+ * Recognised: a `ConnectError` (from either build of `@connectrpc/connect`), a
+ * `@grpc/grpc-js` `ServiceError` (numeric `code`, `details`, `metadata`), and the Connect
+ * protocol's JSON error body (`{ code: "not_found", message?: string }`).
+ *
+ * @param {unknown} error Candidate error.
+ * @returns {{ code: ConnectCode; message: string } | null} Parsed error, or `null`.
+ */
+export function parseConnectError(error: unknown): ParsedConnectError {
+  if (error instanceof ConnectError) {
+    const code = toConnectCode(error.code);
+    return code === undefined ? null : { code, message: error.rawMessage };
+  }
+  if (!isRecord(error)) return null;
+  return error instanceof Error
+    ? parseServiceError(error)
+    : parseErrorBody(error);
 }
 
 /**
