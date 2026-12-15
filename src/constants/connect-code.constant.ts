@@ -42,4 +42,3 @@ export enum ConnectCode {
   /** The request does not have valid authentication credentials. */
   Unauthenticated = 16,
 }
-

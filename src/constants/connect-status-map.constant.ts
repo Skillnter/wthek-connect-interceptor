@@ -30,7 +30,8 @@ export const CONNECT_NAME_TO_CODE: Record<string, ConnectCode> = {
 };
 
 /**
- * Mapping from numeric `ConnectCode` values to HTTP status codes.
+ * Mapping from numeric `ConnectCode` values to HTTP status codes, as in the Connect
+ * protocol specification (`failed_precondition` is `400`, `canceled` is `499`).
  *
  * @example
  * ```typescript
@@ -48,7 +49,7 @@ export const CONNECT_CODE_TO_HTTP: Record<number, number> = {
   [ConnectCode.AlreadyExists]: 409,
   [ConnectCode.PermissionDenied]: 403,
   [ConnectCode.ResourceExhausted]: 429,
-  [ConnectCode.FailedPrecondition]: 412,
+  [ConnectCode.FailedPrecondition]: 400,
   [ConnectCode.Aborted]: 409,
   [ConnectCode.OutOfRange]: 400,
   [ConnectCode.Unimplemented]: 501,
@@ -75,8 +76,11 @@ export const HTTP_TO_CONNECT_CODE: Record<number, ConnectCode> = {
   404: ConnectCode.NotFound,
   408: ConnectCode.DeadlineExceeded,
   409: ConnectCode.AlreadyExists,
+  410: ConnectCode.NotFound,
   412: ConnectCode.FailedPrecondition,
+  413: ConnectCode.ResourceExhausted,
   422: ConnectCode.InvalidArgument,
+  428: ConnectCode.FailedPrecondition,
   429: ConnectCode.ResourceExhausted,
   499: ConnectCode.Canceled,
   500: ConnectCode.Internal,
@@ -85,4 +89,3 @@ export const HTTP_TO_CONNECT_CODE: Record<number, ConnectCode> = {
   503: ConnectCode.Unavailable,
   504: ConnectCode.DeadlineExceeded,
 };
-

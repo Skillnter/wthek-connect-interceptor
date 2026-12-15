@@ -1,21 +1,68 @@
 # @wthek/connect-interceptor
 
-> ConnectRPC & gRPC error interceptor and status mapper for `http-error-kit`.
+> ConnectRPC error interceptor and status mapper for `http-error-kit` 2.x.
 
 ## Overview
-`@wthek/connect-interceptor` converts `KitHttpError` and `KitGeneralError` instances into ConnectRPC/gRPC-compatible `ConnectError` codes and provides bidirectional status mapping.
+
+`@wthek/connect-interceptor` turns `http-error-kit` errors thrown in ConnectRPC handlers into real `ConnectError`s from `@connectrpc/connect`, so the client receives the mapped Connect code, the error's message and its headers as metadata. Errors thrown while a server stream is sent are converted too. `fromConnectError` does the opposite for HTTP APIs that call a Connect or gRPC service.
 
 ## Installation
+
 ```bash
-npm install @wthek/connect-interceptor
+npm install @wthek/connect-interceptor http-error-kit @connectrpc/connect
 ```
+
+`http-error-kit` 2.x and `@connectrpc/connect` 2.x are peer dependencies.
 
 ## Quick Start
+
 ```typescript
+import { connectNodeAdapter } from "@connectrpc/connect-node";
+import { NotFoundError } from "http-error-kit";
 import { KitConnectInterceptor } from "@wthek/connect-interceptor";
 
-const interceptors = [
-  KitConnectInterceptor({ log: true, handleUnknownErrors: true }),
-];
+const handler = connectNodeAdapter({
+  routes: (router) =>
+    router.service(UserService, {
+      async getUser(req) {
+        const user = await db.findUser(req.id);
+        if (!user) throw new NotFoundError("User not found"); // client: Code.NotFound
+        return user;
+      },
+    }),
+  interceptors: [KitConnectInterceptor({ log: true })],
+});
 ```
 
+```typescript
+import { fromConnectError } from "@wthek/connect-interceptor";
+
+try {
+  return await userClient.getUser({ id });
+} catch (err) {
+  throw fromConnectError(err) ?? err; // KitHttpError with the spec's HTTP status
+}
+```
+
+## API
+
+- `KitConnectInterceptor(options?)`: Connect `Interceptor`. Options: `log` (`true` or a function), `handleUnknownErrors` (default `false`: other errors are left to Connect, which sends `Internal` "internal error"; `true`: a `4xx` `status`/`statusCode` is kept, with its message when `expose` is set, anything else becomes `Internal` "Internal Server Error"). A `ConnectError` you throw is passed on unchanged.
+- `KitConnectError`: subclass of `ConnectError` with `httpStatus`, `kitError` (serialized body) and `cause`, kept on the server only. `new KitConnectError(message, code, httpStatus, kitError?, { metadata?, cause? })`.
+- `fromConnectError(error)`: `KitHttpError` for a `ConnectError`, a `@grpc/grpc-js` `ServiceError` or the Connect JSON error body (`{ code: "not_found", message }`); `null` for anything else. `details.connectCode` is the numeric code.
+- `httpStatusToConnectCode(status)`: 400/422/other 4xx invalid_argument, 401 unauthenticated, 403 permission_denied, 404/410 not_found, 408/504 deadline_exceeded, 409 already_exists, 412/428 failed_precondition, 413/429 resource_exhausted, 499 canceled, 501 unimplemented, 502/503 unavailable, otherwise internal.
+- `connectCodeToHttpStatus(code)`: the Connect specification's table (failed_precondition is 400, canceled 499); unknown codes give 500.
+- `ConnectCode`, `CONNECT_NAME_TO_CODE`, `CONNECT_CODE_TO_HTTP`, `HTTP_TO_CONNECT_CODE`.
+
+## Changes in 2.0
+
+- Throws a real `ConnectError` (1.x: every kit error reached the client as `Internal` "internal error").
+- Kit headers sent as metadata; server-stream errors converted.
+- `failed_precondition` maps to 400 (was 412). `fromConnectError` no longer accepts arbitrary `{ code, message }` objects.
+- Peer dependencies: `@connectrpc/connect` 2.x and `http-error-kit` 2.x.
+
+## Safety Rules for AI Agents
+
+1. Register `KitConnectInterceptor()` in the router or adapter `interceptors`; throw `http-error-kit` errors in handlers.
+2. Do not wrap kit errors in `ConnectError` by hand.
+3. In HTTP routes that call Connect or gRPC services, use `throw fromConnectError(err) ?? err`.
+4. Keep `handleUnknownErrors` off unless you want `4xx` errors from other libraries converted; unknown 5xx messages are never sent either way.
